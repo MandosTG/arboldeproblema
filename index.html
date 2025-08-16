@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Árbol del Problema - Retrasos en Producción de Cárnicos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 50%, #ff9a9e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 2.8rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #34495e;
+            font-size: 1.4rem;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        .instructions {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 1.1rem;
+            margin-bottom: 40px;
+            background: rgba(255,255,255,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .tree-container {
+            position: relative;
+            width: 100%;
+            height: 900px;
+            margin: 0 auto;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="grass" cx="50%" cy="50%"><stop offset="0%" style="stop-color:%2387CEEB;stop-opacity:0.1"/><stop offset="100%" style="stop-color:%2398FB98;stop-opacity:0.3"/></radialGradient></defs><rect width="100" height="100" fill="url(%23grass)"/></svg>') center/cover;
+            border-radius: 20px;
+        }
+
+        /* Cielo de fondo */
+        .sky {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 300px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+            border-radius: 20px 20px 0 0;
+            opacity: 0.3;
+        }
+
+        /* Tronco principal realista */
+        .main-trunk {
+            position: absolute;
+            bottom: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 300px;
+            background: linear-gradient(to right, #8B4513 0%, #D2691E 20%, #CD853F 50%, #D2691E 80%, #8B4513 100%);
+            border-radius: 40px 40px 20px 20px;
+            box-shadow: inset -10px 0 20px rgba(0,0,0,0.3), 0 0 20px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: trunkSway 6s ease-in-out infinite;
+        }
+
+        .main-trunk::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -10px;
+            width: 20px;
+            height: 40px;
+            background: #A0522D;
+            border-radius: 10px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .main-trunk::after {
+            content: '';
+            position: absolute;
+            top: 30%;
+            right: -8px;
+            width: 15px;
+            height: 30px;
+            background: #A0522D;
+            border-radius: 8px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* Problema central en el tronco */
+        .problem-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(139, 69, 19, 0.9);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-align: center;
+            width: 200px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 2px solid #D2691E;
+        }
+
+        /* Copa del árbol */
+        .tree-crown {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 400px;
+            background: radial-gradient(ellipse at center, #228B22 0%, #32CD32 30%, #90EE90 60%, #98FB98 100%);
+            border-radius: 50%;
+            box-shadow: inset -20px -20px 40px rgba(0,0,0,0.2), 0 0 30px rgba(0,0,0,0.1);
+            animation: crownSway 8s ease-in-out infinite;
+        }
+
+        /* Hojas individuales (Efectos) */
+        .leaf {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: leafFloat 4s ease-in-out infinite;
+        }
+
+        .leaf-shape {
+            width: 200px;
+            height: 120px;
+            background: linear-gradient(45deg, #FF6B6B, #FF8E53, #FF6B9D);
+            border-radius: 60px 15px 60px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            font-size: 0.85rem;
+            padding: 15px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            border: 3px solid rgba(255,255,255,0.4);
+            line-height: 1.3;
+        }
+
+        .leaf:nth-child(1) { top: 60px; left: 50px; animation-delay: 0s; }
+        .leaf:nth-child(2) { top: 100px; left: 280px; animation-delay: 0.8s; }
+        .leaf:nth-child(3) { top: 40px; right: 280px; animation-delay: 1.6s; }
+        .leaf:nth-child(4) { top: 120px; right: 50px; animation-delay: 2.4s; }
+        .leaf:nth-child(5) { top: 160px; left: 50%; transform: translateX(-50%); animation-delay: 3.2s; }
+
+        .leaf:hover .leaf-shape {
+            transform: scale(1.15);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            background: linear-gradient(45deg, #FF8E53, #FF6B9D, #4ECDC4);
+        }
+
+        /* Sistema de raíces realista */
+        .roots-system {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1000px;
+            height: 250px;
+        }
+
+        .root {
+            position: absolute;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            border: 3px solid rgba(160, 82, 45, 0.6);
+            animation: rootPulse 5s ease-in-out infinite;
+            line-height: 1.2;
+        }
+
+        /* Raíces principales (Causas Directas) */
+        .root-main {
+            width: 220px;
+            height: 90px;
+            font-size: 0.85rem;
+            background: linear-gradient(45deg, #D2691E, #CD853F, #DEB887);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .root-main:nth-child(1) { 
+            top: 30px; 
+            left: 20px; 
+            transform: rotate(-12deg);
+            animation-delay: 0s; 
+        }
+        .root-main:nth-child(2) { 
+            top: 70px; 
+            left: 390px; 
+            transform: rotate(3deg);
+            animation-delay: 1s; 
+        }
+        .root-main:nth-child(3) { 
+            top: 30px; 
+            right: 20px; 
+            transform: rotate(12deg);
+            animation-delay: 2s; 
+        }
+
+        /* Raíces secundarias (Causas Indirectas) */
+        .root-secondary {
+            width: 180px;
+            height: 70px;
+            font-size: 0.75rem;
+            background: linear-gradient(45deg, #A0522D, #8B4513, #654321);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+        }
+
+        .root-secondary:nth-child(4) { 
+            top: 140px; 
+            left: 60px; 
+            transform: rotate(-20deg);
+            animation-delay: 3s; 
+        }
+        .root-secondary:nth-child(5) { 
+            top: 170px; 
+            left: 350px; 
+            transform: rotate(-3deg);
+            animation-delay: 4s; 
+        }
+        .root-secondary:nth-child(6) { 
+            top: 140px; 
+            right: 60px; 
+            transform: rotate(20deg);
+            animation-delay: 5s; 
+        }
+
+        .root:hover {
+            transform: scale(1.1) !important;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            background: linear-gradient(45deg, #CD853F, #DEB887, #F4A460);
+        }
+
+        /* Animaciones mejoradas */
+        @keyframes leafFloat {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        @keyframes trunkSway {
+            0%, 100% { transform: translateX(-50%) rotate(-0.5deg); }
+            50% { transform: translateX(-50%) rotate(0.5deg); }
+        }
+
+        @keyframes crownSway {
+            0%, 100% { transform: translateX(-50%) rotate(-1deg) scale(1); }
+            50% { transform: translateX(-50%) rotate(1deg) scale(1.02); }
+        }
+
+        @keyframes rootPulse {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 1; }
+        }
+
+        /* Modal mejorado */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            margin: 3% auto;
+            padding: 35px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: modalSlide 0.4s ease-out;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        @keyframes modalSlide {
+            from { transform: translateY(-50px) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .close {
+            color: #999;
+            float: right;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #f1f3f4;
+        }
+
+        .close:hover {
+            color: #333;
+            background: #e8eaed;
+            transform: scale(1.1);
+        }
+
+        .modal h2 {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            border-bottom: 4px solid #FF6B6B;
+            padding-bottom: 15px;
+            font-size: 1.8rem;
+        }
+
+        .modal h3 {
+            color: #34495e;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .modal ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .modal li {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            margin: 12px 0;
+            padding: 18px;
+            border-radius: 12px;
+            border-left: 5px solid #FF6B6B;
+            line-height: 1.7;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .modal li:hover {
+            transform: translateX(5px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+        }
+
+        .modal .sub-item {
+            background: linear-gradient(135deg, #f1f3f4 0%, #e8eaed 100%);
+            margin: 10px 0 10px 25px;
+            border-left-color: #4ECDC4;
+            font-size: 0.95rem;
+        }
+
+        /* Etiquetas informativas */
+        .info-label {
+            position: absolute;
+            background: rgba(255,255,255,0.95);
+            color: #2c3e50;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid #FF6B6B;
+            animation: labelPulse 3s ease-in-out infinite;
+        }
+
+        .effects-label {
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .causes-label {
+            bottom: 170px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @keyframes labelPulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.05); }
+        }
+
+        /* Sección del Plan de Acción */
+        .action-plan-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .action-plan-btn {
+            background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%);
+            color: white;
+            border: none;
+            padding: 18px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .action-plan-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(78, 205, 196, 0.4);
+            background: linear-gradient(135deg, #44A08D 0%, #4ECDC4 100%);
+        }
+
+        .action-plan-btn:active {
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 768px) {
+            .title { font-size: 2.2rem; }
+            .tree-container { height: 700px; }
+            .tree-crown { width: 400px; height: 300px; }
+            .roots-system { width: 700px; }
+            .leaf-shape { width: 160px; height: 90px; font-size: 0.7rem; }
+            .root-main { width: 180px; height: 70px; font-size: 0.7rem; }
+            .root-secondary { width: 140px; height: 55px; font-size: 0.65rem; }
+            .modal-content { margin: 5% auto; padding: 25px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🌳 Árbol del Problema</h1>
+        <h2 class="subtitle">Retrasos en Producción de Cárnicos</h2>
+        
+        <div class="instructions">
+            <strong>🔍 Explora cada parte del árbol para descubrir la información completa:</strong><br>
+            🍂 <strong>Hojas Rojas</strong> = Efectos y Consecuencias | 🌳 <strong>Tronco</strong> = Problema Central | 🌱 <strong>Raíces</strong> = Causas del Problema
+        </div>
+
+        <div class="action-plan-section">
+            <button class="action-plan-btn" onclick="openModal('action-plan')">
+                📋 Ver Plan de Acción y Cronograma
+            </button>
+        </div>
+
+        <div class="tree-container">
+            <div class="sky"></div>
+            
+            <!-- Etiquetas informativas -->
+            <div class="info-label effects-label">EFECTOS 🍂</div>
+            <div class="info-label causes-label">CAUSAS 🌱</div>
+            
+            <!-- Copa del árbol -->
+            <div class="tree-crown"></div>
+            
+            <!-- Hojas (Efectos) -->
+            <div class="leaf" onclick="openModal('effects')">
+                <div class="leaf-shape">
+                    Incumplimiento en entregas a clientes por retraso en órdenes
+                </div>
+            </div>
+            <div class="leaf" onclick="openModal('effects')">
+                <div class="leaf-shape">
+                    Aumento de costos operativos por horas extra
+                </div>
+            </div>
+            <div class="leaf" onclick="openModal('effects')">
+                <div class="leaf-shape">
+                    Incapacidad de reacción ante pedidos urgentes
+                </div>
+            </div>
+            <div class="leaf" onclick="openModal('effects')">
+                <div class="leaf-shape">
+                    Riesgo para certificación TIF por equipos en mal estado
+                </div>
+            </div>
+            <div class="leaf" onclick="openModal('effects')">
+                <div class="leaf-shape">
+                    Baja moral y desgaste del personal por presión constante
+                </div>
+            </div>
+
+            <!-- Tronco principal -->
+            <div class="main-trunk" onclick="openModal('problem')">
+                <div class="problem-label">
+                    PROBLEMA CENTRAL<br>
+                    <small>Haz clic para detalles</small>
+                </div>
+            </div>
+
+            <!-- Sistema de raíces -->
+            <div class="roots-system">
+                <!-- Raíces principales (Causas Directas) -->
+                <div class="root root-main" onclick="openModal('direct-causes')">
+                    Gestión de Mantenimiento Ineficaz
+                </div>
+                <div class="root root-main" onclick="openModal('direct-causes')">
+                    Falta de Sistema de Refacciones
+                </div>
+                <div class="root root-main" onclick="openModal('direct-causes')">
+                    Seguimiento Deficiente de Averías
+                </div>
+                
+                <!-- Raíces secundarias (Causas Indirectas) -->
+                <div class="root root-secondary" onclick="openModal('indirect-causes')">
+                    Falta de Protocolos
+                </div>
+                <div class="root root-secondary" onclick="openModal('indirect-causes')">
+                    Falta de Planeación
+                </div>
+                <div class="root root-secondary" onclick="openModal('indirect-causes')">
+                    Proceso Informal
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const modalContent = {
+            'action-plan': {
+                title: '📋 PLAN DE ACCIÓN Y CRONOGRAMA DE ACTIVIDADES',
+                content: {
+                    objective: 'Eliminar las paradas de producción no programadas por fallas en equipos en los próximos 3 meses, asegurando el cumplimiento del programa de producción y la normativa TIF.',
+                    phases: [
+                        {
+                            title: 'FASE 1: DIAGNÓSTICO Y ATAQUE INMEDIATO (Corto Plazo)',
+                            description: 'Contener la situación actual y atender las averías más críticas que ya impactan la producción.',
+                            activities: [
+                                {
+                                    activity: 'Reunión de presentación del problema y plan de acción',
+                                    responsible: 'Jefe de Planta, Gerente de Operaciones, Jefe de Mantenimiento',
+                                    start: '18-ago-2025',
+                                    end: '18-ago-2025',
+                                    deliverable: 'Acuerdo y compromiso de colaboración'
+                                },
+                                {
+                                    activity: 'Levantamiento y priorización de averías existentes',
+                                    responsible: 'Jefe de Planta',
+                                    start: '18-ago-2025',
+                                    end: '22-ago-2025',
+                                    deliverable: 'Listado de equipos con fallas, clasificado por criticidad (Alta, Media, Baja)'
+                                },
+                                {
+                                    activity: 'Creación de un "Plan de Choque" para atender las averías críticas',
+                                    responsible: 'Jefe de Mantenimiento, Jefe de Planta',
+                                    start: '25-ago-2025',
+                                    end: '29-ago-2025',
+                                    deliverable: 'Cronograma de reparaciones urgentes con fechas compromiso'
+                                },
+                                {
+                                    activity: 'Ejecución del "Plan de Choque"',
+                                    responsible: 'Equipo de Mantenimiento',
+                                    start: '01-sep-2025',
+                                    end: '26-sep-2025',
+                                    deliverable: 'Equipos críticos 100% operativos'
+                                }
+                            ]
+                        },
+                        {
+                            title: 'FASE 2: SISTEMATIZACIÓN Y PREVENCIÓN (Mediano Plazo)',
+                            description: 'Crear sistemas y protocolos para que los problemas no vuelvan a ocurrir, pasando de un mantenimiento reactivo a uno preventivo y predictivo.',
+                            activities: [
+                                {
+                                    activity: 'Revisión y optimización del Plan de Mantenimiento Preventivo',
+                                    responsible: 'Jefe de Mantenimiento, Jefe de Planta',
+                                    start: '01-sep-2025',
+                                    end: '26-sep-2025',
+                                    deliverable: 'Plan de Mantenimiento Anual actualizado y validado'
+                                },
+                                {
+                                    activity: 'Creación de protocolos (checklist) de revisión por equipo',
+                                    responsible: 'Jefe de Mantenimiento',
+                                    start: '29-sep-2025',
+                                    end: '24-oct-2025',
+                                    deliverable: 'Protocolos impresos y personal capacitado en su uso'
+                                },
+                                {
+                                    activity: 'Desarrollo del listado de refacciones críticas (stock mínimo/máximo)',
+                                    responsible: 'Jefe de Mantenimiento, Jefe de Compras',
+                                    start: '29-sep-2025',
+                                    end: '07-nov-2025',
+                                    deliverable: 'Listado de refacciones críticas con stock definido en sistema'
+                                }
+                            ]
+                        },
+                        {
+                            title: 'FASE 3: MEJORA CONTINUA (Largo Plazo)',
+                            description: 'Establecer una cultura de colaboración y seguimiento constante entre Producción y Mantenimiento.',
+                            activities: [
+                                {
+                                    activity: 'Implementación de reunión semanal de seguimiento Producción-Mantenimiento',
+                                    responsible: 'Jefe de Planta, Jefe de Mantenimiento',
+                                    start: '25-ago-2025',
+                                    end: 'Permanente',
+                                    deliverable: 'Minuta semanal con estatus de averías y preventivos'
+                                },
+                                {
+                                    activity: 'Definición de un sistema de escalamiento para averías no resueltas',
+                                    responsible: 'Gerente de Operaciones',
+                                    start: '01-sep-2025',
+                                    end: '05-sep-2025',
+                                    deliverable: 'Proceso de escalamiento definido y comunicado'
+                                },
+                                {
+                                    activity: 'Capacitación a operadores en detección temprana de fallas (Mantenimiento Autónomo)',
+                                    responsible: 'Jefe de Planta, Jefe de Mantenimiento',
+                                    start: '03-nov-2025',
+                                    end: '28-nov-2025',
+                                    deliverable: 'Operadores capacitados para reportar anomalías antes de que se conviertan en fallas'
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            'effects': {
+                title: '🍂 EFECTOS Y CONSECUENCIAS',
+                content: [
+                    'Incumplimiento en entregas a clientes por retraso en las órdenes de compra.',
+                    'Aumento de costos operativos por pago de horas extra para completar la producción.',
+                    'Incapacidad de reacción ante pedidos extraordinarios o urgentes, perdiendo oportunidades de venta.',
+                    'Riesgo para la certificación TIF debido a hallazgos recurrentes en el sistema SIGETIF por equipos/instalaciones en mal estado.',
+                    'Baja moral y desgaste del personal por la presión constante y los horarios extendidos.'
+                ]
+            },
+            'problem': {
+                title: '🌳 PROBLEMA CENTRAL',
+                content: [
+                    'Retraso y dificultades recurrentes en las operaciones de producción debido a fallas constantes en los equipos.'
+                ]
+            },
+            'direct-causes': {
+                title: '🌱 CAUSAS DIRECTAS (Nivel 1)',
+                content: [
+                    {
+                        title: '⚙️ Gestión de Mantenimiento Ineficaz:',
+                        items: [
+                            'El plan de mantenimiento preventivo no se ejecuta en tiempo y forma.',
+                            'Las revisiones preventivas son superficiales y no detectan fallas potenciales (eléctricas, mecánicas, de servicios).'
+                        ]
+                    },
+                    {
+                        title: '🔧 Falta de un Sistema de Gestión de Refacciones:',
+                        items: [
+                            'No se cuenta con un inventario crítico de refacciones ni se conoce su frecuencia de cambio, lo que alarga las reparaciones.'
+                        ]
+                    },
+                    {
+                        title: '📋 Seguimiento y Priorización Deficientes de Averías:',
+                        items: [
+                            'Las solicitudes de mantenimiento (SAP, correo) no tienen un seguimiento proactivo y se pierden de vista.',
+                            'El área de cárnicos no es tratada como prioritaria, retrasando la asignación de recursos para las reparaciones.'
+                        ]
+                    }
+                ]
+            },
+            'indirect-causes': {
+                title: '🌿 CAUSAS INDIRECTAS (Nivel 2)',
+                content: [
+                    {
+                        title: '📝 Falta de Protocolos y Seguimiento (Causa de la Gestión Ineficaz):',
+                        items: [
+                            'Inexistencia de un protocolo de revisión detallado (checklist) para mantenimientos preventivos.',
+                            'Falta de comunicación y alineación entre Producción y Mantenimiento sobre la criticidad de los equipos.'
+                        ]
+                    },
+                    {
+                        title: '📊 Falta de Planeación (Causa de la Gestión de Refacciones):',
+                        items: [
+                            'No se ha realizado un análisis de criticidad de equipos para definir qué refacciones son vitales y deben estar en stock.'
+                        ]
+                    },
+                    {
+                        title: '🔄 Falta de un Proceso Formal de Seguimiento (Causa del Seguimiento Deficiente):',
+                        items: [
+                            'El seguimiento depende de la insistencia personal del Jefe de Planta y no de un sistema formal con responsables y tiempos de respuesta definidos.'
+                        ]
+                    }
+                ]
+            }
+        };
+
+        function openModal(type) {
+            const modal = document.getElementById('modal');
+            const modalBody = document.getElementById('modal-body');
+            const data = modalContent[type];
+            
+            let html = `<h2>${data.title}</h2>`;
+            
+            if (type === 'action-plan') {
+                html += `<div style="background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%); padding: 20px; border-radius: 15px; margin-bottom: 25px; border-left: 5px solid #4ECDC4;">
+                    <h3 style="color: #2c3e50; margin-bottom: 15px;">🎯 OBJETIVO</h3>
+                    <p style="font-size: 1.1rem; line-height: 1.6; color: #34495e;">${data.content.objective}</p>
+                </div>`;
+                
+                data.content.phases.forEach((phase, index) => {
+                    const phaseColors = ['#FF6B6B', '#4ECDC4', '#45B7D1'];
+                    html += `<div style="margin-bottom: 30px;">
+                        <h3 style="color: ${phaseColors[index]}; border-bottom: 3px solid ${phaseColors[index]}; padding-bottom: 10px; margin-bottom: 15px;">
+                            ${phase.title}
+                        </h3>
+                        <p style="font-style: italic; color: #666; margin-bottom: 20px; background: rgba(${phaseColors[index].replace('#', '')}, 0.1); padding: 15px; border-radius: 10px;">
+                            ${phase.description}
+                        </p>
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-radius: 10px; overflow: hidden;">
+                                <thead>
+                                    <tr style="background: ${phaseColors[index]}; color: white;">
+                                        <th style="padding: 15px; text-align: left; font-weight: bold;">Actividad</th>
+                                        <th style="padding: 15px; text-align: left; font-weight: bold;">Responsable(s)</th>
+                                        <th style="padding: 15px; text-align: left; font-weight: bold;">Inicio</th>
+                                        <th style="padding: 15px; text-align: left; font-weight: bold;">Fin</th>
+                                        <th style="padding: 15px; text-align: left; font-weight: bold;">Entregable</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+                    
+                    phase.activities.forEach((activity, actIndex) => {
+                        const bgColor = actIndex % 2 === 0 ? '#f8f9fa' : '#ffffff';
+                        html += `<tr style="background: ${bgColor}; border-bottom: 1px solid #e9ecef;">
+                            <td style="padding: 15px; border-right: 1px solid #e9ecef; font-weight: 500;">${activity.activity}</td>
+                            <td style="padding: 15px; border-right: 1px solid #e9ecef; color: #666;">${activity.responsible}</td>
+                            <td style="padding: 15px; border-right: 1px solid #e9ecef; font-weight: bold; color: #28a745;">${activity.start}</td>
+                            <td style="padding: 15px; border-right: 1px solid #e9ecef; font-weight: bold; color: #dc3545;">${activity.end}</td>
+                            <td style="padding: 15px; font-style: italic; color: #495057;">${activity.deliverable}</td>
+                        </tr>`;
+                    });
+                    
+                    html += `</tbody></table></div></div>`;
+                });
+            } else if (Array.isArray(data.content)) {
+                if (typeof data.content[0] === 'string') {
+                    html += '<ul>';
+                    data.content.forEach(item => {
+                        html += `<li>📌 ${item}</li>`;
+                    });
+                    html += '</ul>';
+                } else {
+                    data.content.forEach(section => {
+                        html += `<h3>${section.title}</h3>`;
+                        html += '<ul>';
+                        section.items.forEach(item => {
+                            html += `<li class="sub-item">• ${item}</li>`;
+                        });
+                        html += '</ul>';
+                    });
+                }
+            }
+            
+            modalBody.innerHTML = html;
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal');
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Cerrar modal al hacer clic fuera de él
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Cerrar modal con tecla Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Efecto de partículas flotantes
+        function createFloatingParticle() {
+            const particle = document.createElement('div');
+            particle.style.cssText = `
+                position: absolute;
+                width: 4px;
+                height: 4px;
+                background: rgba(255, 107, 107, 0.6);
+                border-radius: 50%;
+                pointer-events: none;
+                animation: float 8s linear infinite;
+                left: ${Math.random() * 100}%;
+                top: 100%;
+            `;
+            
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes float {
+                    to {
+                        transform: translateY(-900px) rotate(360deg);
+                        opacity: 0;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            document.querySelector('.tree-container').appendChild(particle);
+            
+            setTimeout(() => {
+                particle.remove();
+            }, 8000);
+        }
+
+        // Crear partículas cada 3 segundos
+        setInterval(createFloatingParticle, 3000);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'970382de62aca4b2',t:'MTc1NTM3NDM1Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
